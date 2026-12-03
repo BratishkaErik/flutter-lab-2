@@ -8,9 +8,9 @@ if [[ -n "$http_violations" ]]; then
   exit 1
 fi
 
-material_violations=$(grep -rl "package:flutter/material" lib/ 2>/dev/null | grep -e "_model.dart" -e "_repository.dart" -e "core/api" || true)
+material_violations=$(grep -rlE "package:(flutter/material|material_ui)" lib/ 2>/dev/null | grep -e "_model.dart" -e "_repository.dart" -e "core/api" || true)
 if [[ -n "$material_violations" ]]; then
-  echo "Layer violation: package:flutter/material imported in model, repository, or core/api:"
+  echo "Layer violation: UI material package imported in model, repository, or core/api:"
   echo "$material_violations"
   exit 1
 fi

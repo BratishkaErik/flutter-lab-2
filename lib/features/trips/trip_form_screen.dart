@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../destinations/destination.dart';
@@ -291,7 +291,7 @@ class _TripFormFields extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
-          value: departureCities.contains(departureCity)
+          initialValue: departureCities.contains(departureCity)
               ? departureCity
               : departureCities.first,
           decoration: const InputDecoration(labelText: 'Departure city'),
@@ -349,7 +349,7 @@ class _TypeAndStatusRow extends StatelessWidget {
       children: [
         Expanded(
           child: DropdownButtonFormField<TripType>(
-            value: tripType,
+            initialValue: tripType,
             decoration: const InputDecoration(labelText: 'Trip type'),
             items: [
               for (final t in TripType.values)
@@ -363,7 +363,7 @@ class _TypeAndStatusRow extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: DropdownButtonFormField<TripStatus>(
-            value: status,
+            initialValue: status,
             decoration: const InputDecoration(labelText: 'Status'),
             items: [
               for (final s in TripStatus.values)
