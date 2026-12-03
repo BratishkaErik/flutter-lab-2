@@ -1,0 +1,5 @@
+{
+  "CATALOGUE_HOST": "restcountries.com",
+  "TRIPS_HOST": "670000000000000000000000.mockapi.io",
+  "ENV": "local"
+}
