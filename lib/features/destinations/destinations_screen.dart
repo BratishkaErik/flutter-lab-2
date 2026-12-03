@@ -137,7 +137,7 @@ class _AdaptiveDestinationsList extends StatelessWidget {
               crossAxisCount: 2,
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
-              mainAxisExtent: 92,
+              mainAxisExtent: 104,
             ),
             itemCount: items.length,
             itemBuilder: (_, i) => DestinationCard(

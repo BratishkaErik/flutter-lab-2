@@ -9,7 +9,7 @@ class SettingsModel extends ChangeNotifier {
     this.debugTripsHost,
   });
 
-  final SharedPreferencesAsync _prefs;
+  final SharedPreferencesAsync? _prefs;
 
   static const keyDarkMode = 'darkMode';
   static const keyDefaultRegion = 'defaultRegion';
@@ -23,7 +23,7 @@ class SettingsModel extends ChangeNotifier {
     if (dark == value) return;
     dark = value;
     notifyListeners();
-    await _prefs.setBool(keyDarkMode, value);
+    await _prefs?.setBool(keyDarkMode, value);
   }
 
   Future<void> setDefaultRegion(String? region) async {
@@ -32,9 +32,9 @@ class SettingsModel extends ChangeNotifier {
     defaultRegion = normalized;
     notifyListeners();
     if (normalized == null) {
-      await _prefs.remove(keyDefaultRegion);
+      await _prefs?.remove(keyDefaultRegion);
     } else {
-      await _prefs.setString(keyDefaultRegion, normalized);
+      await _prefs?.setString(keyDefaultRegion, normalized);
     }
   }
 
@@ -46,9 +46,9 @@ class SettingsModel extends ChangeNotifier {
     debugTripsHost = normalized;
     notifyListeners();
     if (normalized == null) {
-      await _prefs.remove(keyDebugTripsHost);
+      await _prefs?.remove(keyDebugTripsHost);
     } else {
-      await _prefs.setString(keyDebugTripsHost, normalized);
+      await _prefs?.setString(keyDebugTripsHost, normalized);
     }
   }
 }
