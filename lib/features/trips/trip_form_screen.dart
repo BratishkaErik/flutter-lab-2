@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/format/travel_format.dart';
 import '../destinations/destination.dart';
+import '../destinations/destinations_model.dart';
 import 'trip.dart';
+import 'trip_route_preview.dart';
 import 'trips_model.dart';
 
 class TripFormScreen extends StatefulWidget {
@@ -57,8 +60,8 @@ class _TripFormScreenState extends State<TripFormScreen> {
     _budgetController = TextEditingController(
       text: existing == null ? '1500' : existing.budget.toStringAsFixed(0),
     );
-    _startController = TextEditingController(text: _formatDate(_startDate));
-    _endController = TextEditingController(text: _formatDate(_endDate));
+    _startController = TextEditingController(text: formatShortDate(_startDate));
+    _endController = TextEditingController(text: formatShortDate(_endDate));
     _notesController = TextEditingController(text: existing?.notes ?? '');
   }
 
@@ -72,8 +75,34 @@ class _TripFormScreenState extends State<TripFormScreen> {
     super.dispose();
   }
 
-  void _markDirty() {
-    if (!_dirty) setState(() => _dirty = true);
+  void _onFieldChanged() {
+    setState(() => _dirty = true);
+  }
+
+  void _applyDurationDays(int days) {
+    setState(() {
+      _dirty = true;
+      _endDate = _startDate.add(Duration(days: days));
+      _endController.text = formatShortDate(_endDate);
+    });
+    _formKey.currentState?.validate();
+  }
+
+  Future<void> _pickDestination() async {
+    final items = context.read<DestinationsModel>().items;
+    if (items.isEmpty) return;
+    final selected = await showModalBottomSheet<Destination>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => _DestinationPickerSheet(items: items),
+    );
+    if (selected == null || !mounted) return;
+    setState(() {
+      _dirty = true;
+      _countryController.text = selected.name.common;
+      _countryCode = selected.code;
+      _flagUrl = selected.flags.png;
+    });
   }
 
   Future<void> _pickDate({required bool isStart}) async {
@@ -89,10 +118,10 @@ class _TripFormScreenState extends State<TripFormScreen> {
       _dirty = true;
       if (isStart) {
         _startDate = picked;
-        _startController.text = _formatDate(picked);
+        _startController.text = formatShortDate(picked);
       } else {
         _endDate = picked;
-        _endController.text = _formatDate(picked);
+        _endController.text = formatShortDate(picked);
       }
     });
     _formKey.currentState?.validate();
@@ -153,6 +182,31 @@ class _TripFormScreenState extends State<TripFormScreen> {
     }
   }
 
+  void _setDeparture(String value) => setState(() {
+    _departureCity = value;
+    _dirty = true;
+  });
+
+  void _setTripType(TripType value) => setState(() {
+    _tripType = value;
+    _dirty = true;
+  });
+
+  void _setStatus(TripStatus value) => setState(() {
+    _status = value;
+    _dirty = true;
+  });
+
+  Widget _buildPreview() => TripRoutePreview(
+    departureCity: _departureCity,
+    destinationName: _countryController.text,
+    destinationCode: _countryCode,
+    startDate: _startDate,
+    endDate: _endDate,
+    tripType: _tripType,
+    budgetText: _budgetController.text,
+  );
+
   @override
   Widget build(BuildContext context) {
     final saving = context.watch<TripsModel>().saving;
@@ -170,6 +224,8 @@ class _TripFormScreenState extends State<TripFormScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              _buildPreview(),
+              const SizedBox(height: 16),
               _TripFormFields(
                 countryController: _countryController,
                 budgetController: _budgetController,
@@ -182,21 +238,14 @@ class _TripFormScreenState extends State<TripFormScreen> {
                 status: _status,
                 startDate: _startDate,
                 endDate: _endDate,
-                onChanged: _markDirty,
-                onDepartureChanged: (v) => setState(() {
-                  _departureCity = v;
-                  _dirty = true;
-                }),
-                onTripTypeChanged: (v) => setState(() {
-                  _tripType = v;
-                  _dirty = true;
-                }),
-                onStatusChanged: (v) => setState(() {
-                  _status = v;
-                  _dirty = true;
-                }),
+                onChanged: _onFieldChanged,
+                onPickDestination: () => unawaited(_pickDestination()),
+                onDepartureChanged: _setDeparture,
+                onTripTypeChanged: _setTripType,
+                onStatusChanged: _setStatus,
                 onPickStart: () => unawaited(_pickDate(isStart: true)),
                 onPickEnd: () => unawaited(_pickDate(isStart: false)),
+                onDurationPreset: _applyDurationDays,
               ),
               const SizedBox(height: 20),
               _SaveTripButton(saving: saving, onSave: () => unawaited(_save())),
@@ -206,12 +255,55 @@ class _TripFormScreenState extends State<TripFormScreen> {
       ),
     );
   }
+}
 
-  static String _formatDate(DateTime date) {
-    final y = date.year.toString().padLeft(4, '0');
-    final m = date.month.toString().padLeft(2, '0');
-    final d = date.day.toString().padLeft(2, '0');
-    return '$y-$m-$d';
+class _DestinationPickerSheet extends StatelessWidget {
+  const _DestinationPickerSheet({required this.items});
+
+  final List<Destination> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Pick a destination',
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+          ),
+          Flexible(
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: items.length,
+              itemBuilder: (ctx, i) {
+                final d = items[i];
+                return ListTile(
+                  title: Text(d.name.common),
+                  subtitle: Text(
+                    d.capital == null ? d.region : '${d.capital} • ${d.region}',
+                  ),
+                  trailing: Text(
+                    d.code,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onTap: () => Navigator.of(ctx).pop(d),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -253,11 +345,13 @@ class _TripFormFields extends StatelessWidget {
     required this.startDate,
     required this.endDate,
     required this.onChanged,
+    required this.onPickDestination,
     required this.onDepartureChanged,
     required this.onTripTypeChanged,
     required this.onStatusChanged,
     required this.onPickStart,
     required this.onPickEnd,
+    required this.onDurationPreset,
   });
 
   final TextEditingController countryController;
@@ -272,20 +366,30 @@ class _TripFormFields extends StatelessWidget {
   final DateTime startDate;
   final DateTime endDate;
   final VoidCallback onChanged;
+  final VoidCallback onPickDestination;
   final ValueChanged<String> onDepartureChanged;
   final ValueChanged<TripType> onTripTypeChanged;
   final ValueChanged<TripStatus> onStatusChanged;
   final VoidCallback onPickStart;
   final VoidCallback onPickEnd;
+  final ValueChanged<int> onDurationPreset;
 
   @override
   Widget build(BuildContext context) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         TextFormField(
           controller: countryController,
           onChanged: (_) => onChanged(),
-          decoration: const InputDecoration(labelText: 'Destination country'),
+          decoration: InputDecoration(
+            labelText: 'Destination country',
+            suffixIcon: IconButton(
+              tooltip: 'Pick destination',
+              onPressed: onPickDestination,
+              icon: const Icon(Icons.public_outlined),
+            ),
+          ),
           validator: (v) =>
               (v == null || v.trim().isEmpty) ? 'Enter a destination' : null,
         ),
@@ -303,14 +407,11 @@ class _TripFormFields extends StatelessWidget {
             if (v != null) onDepartureChanged(v);
           },
         ),
+        const SizedBox(height: 14),
+        _TripTypeSelector(selected: tripType, onSelected: onTripTypeChanged),
         const SizedBox(height: 12),
-        _TypeAndStatusRow(
-          tripType: tripType,
-          status: status,
-          onTripTypeChanged: onTripTypeChanged,
-          onStatusChanged: onStatusChanged,
-        ),
-        const SizedBox(height: 12),
+        _TripStatusSelector(selected: status, onSelected: onStatusChanged),
+        const SizedBox(height: 14),
         _DateFieldsRow(
           startController: startController,
           endController: endController,
@@ -318,6 +419,7 @@ class _TripFormFields extends StatelessWidget {
           endDate: endDate,
           onPickStart: onPickStart,
           onPickEnd: onPickEnd,
+          onDurationPreset: onDurationPreset,
         ),
         const SizedBox(height: 12),
         _BudgetAndNotesFields(
@@ -330,49 +432,83 @@ class _TripFormFields extends StatelessWidget {
   }
 }
 
-class _TypeAndStatusRow extends StatelessWidget {
-  const _TypeAndStatusRow({
-    required this.tripType,
-    required this.status,
-    required this.onTripTypeChanged,
-    required this.onStatusChanged,
-  });
+class _TripTypeSelector extends StatelessWidget {
+  const _TripTypeSelector({required this.selected, required this.onSelected});
 
-  final TripType tripType;
-  final TripStatus status;
-  final ValueChanged<TripType> onTripTypeChanged;
-  final ValueChanged<TripStatus> onStatusChanged;
+  final TripType selected;
+  final ValueChanged<TripType> onSelected;
+
+  static IconData _iconFor(TripType type) {
+    return switch (type) {
+      TripType.tour => Icons.tour_outlined,
+      TripType.cruise => Icons.directions_boat_outlined,
+      TripType.solo => Icons.hiking_outlined,
+      TripType.business => Icons.work_outline,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: DropdownButtonFormField<TripType>(
-            initialValue: tripType,
-            decoration: const InputDecoration(labelText: 'Trip type'),
-            items: [
-              for (final t in TripType.values)
-                DropdownMenuItem(value: t, child: Text(t.label)),
-            ],
-            onChanged: (v) {
-              if (v != null) onTripTypeChanged(v);
-            },
-          ),
+        Text('Trip type', style: theme.textTheme.bodySmall),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final type in TripType.values)
+              ChoiceChip(
+                avatar: Icon(_iconFor(type), size: 16),
+                label: Text(type.label),
+                selected: selected == type,
+                showCheckmark: false,
+                onSelected: (_) => onSelected(type),
+              ),
+          ],
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: DropdownButtonFormField<TripStatus>(
-            initialValue: status,
-            decoration: const InputDecoration(labelText: 'Status'),
-            items: [
-              for (final s in TripStatus.values)
-                DropdownMenuItem(value: s, child: Text(s.label)),
-            ],
-            onChanged: (v) {
-              if (v != null) onStatusChanged(v);
-            },
-          ),
+      ],
+    );
+  }
+}
+
+class _TripStatusSelector extends StatelessWidget {
+  const _TripStatusSelector({required this.selected, required this.onSelected});
+
+  final TripStatus selected;
+  final ValueChanged<TripStatus> onSelected;
+
+  static IconData _iconFor(TripStatus status) {
+    return switch (status) {
+      TripStatus.planned => Icons.event_note_outlined,
+      TripStatus.booked => Icons.check_circle_outline,
+      TripStatus.completed => Icons.flag_outlined,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Status', style: theme.textTheme.bodySmall),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final status in TripStatus.values)
+              ChoiceChip(
+                avatar: Icon(_iconFor(status), size: 16),
+                label: Text(status.label),
+                selected: selected == status,
+                showCheckmark: false,
+                onSelected: (_) => onSelected(status),
+              ),
+          ],
         ),
       ],
     );
@@ -430,6 +566,7 @@ class _DateFieldsRow extends StatelessWidget {
     required this.endDate,
     required this.onPickStart,
     required this.onPickEnd,
+    required this.onDurationPreset,
   });
 
   final TextEditingController startController;
@@ -438,46 +575,76 @@ class _DateFieldsRow extends StatelessWidget {
   final DateTime endDate;
   final VoidCallback onPickStart;
   final VoidCallback onPickEnd;
+  final ValueChanged<int> onDurationPreset;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final diffDays = DateTime(endDate.year, endDate.month, endDate.day)
+        .difference(DateTime(startDate.year, startDate.month, startDate.day))
+        .inDays;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: TextFormField(
-            controller: startController,
-            readOnly: true,
-            onTap: onPickStart,
-            decoration: const InputDecoration(
-              labelText: 'Start date',
-              suffixIcon: Icon(Icons.calendar_today_outlined, size: 18),
+        Row(
+          children: [
+            Expanded(
+              child: TextFormField(
+                controller: startController,
+                readOnly: true,
+                onTap: onPickStart,
+                decoration: const InputDecoration(
+                  labelText: 'Start date',
+                  suffixIcon: Icon(Icons.calendar_today_outlined, size: 18),
+                ),
+              ),
             ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: TextFormField(
-            controller: endController,
-            readOnly: true,
-            onTap: onPickEnd,
-            decoration: const InputDecoration(
-              labelText: 'End date',
-              suffixIcon: Icon(Icons.calendar_today_outlined, size: 18),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextFormField(
+                controller: endController,
+                readOnly: true,
+                onTap: onPickEnd,
+                decoration: const InputDecoration(
+                  labelText: 'End date',
+                  suffixIcon: Icon(Icons.calendar_today_outlined, size: 18),
+                ),
+                validator: (_) =>
+                    diffDays < 0 ? 'Must be on or after start' : null,
+              ),
             ),
-            validator: (_) {
-              final startDay = DateTime(
-                startDate.year,
-                startDate.month,
-                startDate.day,
-              );
-              final endDay = DateTime(endDate.year, endDate.month, endDate.day);
-              if (endDay.isBefore(startDay)) {
-                return 'Must be on or after start';
-              }
-              return null;
-            },
-          ),
+          ],
         ),
+        const SizedBox(height: 8),
+        _DurationPresetsRow(selectedDays: diffDays, onPreset: onDurationPreset),
+      ],
+    );
+  }
+}
+
+class _DurationPresetsRow extends StatelessWidget {
+  const _DurationPresetsRow({
+    required this.selectedDays,
+    required this.onPreset,
+  });
+
+  final int selectedDays;
+  final ValueChanged<int> onPreset;
+
+  static const _presets = [3, 7, 14];
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      children: [
+        for (final days in _presets)
+          ChoiceChip(
+            label: Text('${days}d'),
+            selected: selectedDays == days,
+            showCheckmark: false,
+            visualDensity: VisualDensity.compact,
+            onSelected: (_) => onPreset(days),
+          ),
       ],
     );
   }

@@ -22,7 +22,7 @@ class HttpDestinationRepository implements DestinationRepository {
   final DestinationsCache? cache;
 
   static const _fields =
-      'cca2,name,region,subregion,capital,population,flags,maps,currencies';
+      'cca2,name,region,subregion,capital,population,flags,maps,currencies,latlng';
 
   @override
   Future<DestinationsResult> getAll() async {

@@ -1,3 +1,5 @@
+import '../../core/format/travel_format.dart';
+
 class DestinationName {
   const DestinationName({required this.common, required this.official});
 
@@ -53,6 +55,8 @@ class Destination {
     required this.population,
     required this.flags,
     required this.maps,
+    this.lat,
+    this.lng,
   });
 
   final String code;
@@ -64,6 +68,20 @@ class Destination {
   final int population;
   final DestinationFlags flags;
   final DestinationMaps maps;
+  final double? lat;
+  final double? lng;
+
+  double? get distanceFromAlmatyKm {
+    final latitude = lat;
+    final longitude = lng;
+    if (latitude == null || longitude == null) return null;
+    return haversineKm(43.2389, 76.8897, latitude, longitude);
+  }
+
+  String? get flightEstimate {
+    final km = distanceFromAlmatyKm;
+    return km == null ? null : formatFlightEstimate(km);
+  }
 
   String get formattedPopulation {
     if (population >= 1000000) {
@@ -77,6 +95,7 @@ class Destination {
   }
 
   factory Destination.fromJson(Map<String, dynamic> json) {
+    final coords = _parseLatLng(json['latlng']);
     return Destination(
       code: json['cca2'] as String,
       name: DestinationName.fromJson(json['name'] as Map<String, dynamic>),
@@ -87,6 +106,8 @@ class Destination {
       population: (json['population'] as num).toInt(),
       flags: DestinationFlags.fromJson(json['flags'] as Map<String, dynamic>),
       maps: DestinationMaps.fromJson(json['maps'] as Map<String, dynamic>),
+      lat: coords.$1,
+      lng: coords.$2,
     );
   }
 
@@ -100,7 +121,18 @@ class Destination {
     'population': population,
     'flags': flags.toJson(),
     'maps': maps.toJson(),
+    if (lat != null && lng != null) 'latlng': [lat, lng],
   };
+
+  static (double?, double?) _parseLatLng(Object? raw) {
+    if (raw is! List<dynamic> || raw.length < 2) return (null, null);
+    final first = raw[0];
+    final second = raw[1];
+    if (first is num && second is num) {
+      return (first.toDouble(), second.toDouble());
+    }
+    return (null, null);
+  }
 
   static String? _parseCapital(Object? raw) {
     if (raw == null) return null;

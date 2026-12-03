@@ -34,6 +34,12 @@ class TripsModel extends ChangeNotifier {
   int get plannedCount =>
       _items.where((t) => t.status == TripStatus.planned).length;
 
+  Trip? get nextUpcomingTrip {
+    final upcoming = _items.where((t) => t.isUpcoming).toList()
+      ..sort((a, b) => a.startDate.compareTo(b.startDate));
+    return upcoming.isEmpty ? null : upcoming.first;
+  }
+
   int tripCountForCountry(String code) {
     final upper = code.toUpperCase();
     return _items.where((t) => t.countryCode.toUpperCase() == upper).length;

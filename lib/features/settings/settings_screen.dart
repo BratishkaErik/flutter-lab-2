@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/env.dart';
+import '../../core/theme/app_theme.dart';
 import '../auth/auth_model.dart';
 import '../destinations/destinations_model.dart';
 import '../destinations/region_filter_row.dart';
@@ -65,10 +66,8 @@ class SettingsScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         children: [
-          SwitchListTile(
-            title: const Text('Dark mode'),
-            subtitle: const Text('Use deep marine palette'),
-            value: settings.dark,
+          _AppearanceTile(
+            dark: settings.dark,
             onChanged: (v) => unawaited(settings.setDark(v)),
           ),
           const Divider(height: 1),
@@ -108,6 +107,113 @@ class SettingsScreen extends StatelessWidget {
             onTap: () => unawaited(auth.logout()),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AppearanceTile extends StatelessWidget {
+  const _AppearanceTile({required this.dark, required this.onChanged});
+
+  final bool dark;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Appearance', style: theme.textTheme.titleMedium),
+                const SizedBox(height: 2),
+                Text(
+                  dark ? 'Deep marine dark' : 'Crisp daylight',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: scheme.outline),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _ThemePillOption(
+                  label: 'Light',
+                  icon: Icons.light_mode_outlined,
+                  selected: !dark,
+                  onTap: () => onChanged(false),
+                ),
+                const SizedBox(width: 2),
+                _ThemePillOption(
+                  label: 'Dark',
+                  icon: Icons.dark_mode_outlined,
+                  selected: dark,
+                  onTap: () => onChanged(true),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ThemePillOption extends StatelessWidget {
+  const _ThemePillOption({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final foreground = selected ? scheme.onPrimary : scheme.onSurfaceVariant;
+    return InkWell(
+      borderRadius: BorderRadius.circular(9),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: AppTheme.motionDuration,
+        curve: AppTheme.motionCurve,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? scheme.primary : Colors.transparent,
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: foreground),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: foreground,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

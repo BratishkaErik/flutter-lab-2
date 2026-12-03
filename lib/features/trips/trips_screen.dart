@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/format/travel_format.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/state_views.dart';
 import '../destinations/destinations_model.dart';
 import 'trip.dart';
@@ -75,7 +77,13 @@ class _TripsScreenState extends State<TripsScreen> {
         label: const Text('New trip'),
       ),
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (model.items.isNotEmpty)
+            _TripsSummaryHeader(
+              count: model.items.length,
+              totalBudget: model.totalBudget,
+            ),
           const SizedBox(height: 8),
           TripStatusFilterRow(
             selected: model.statusFilter,
@@ -91,6 +99,31 @@ class _TripsScreenState extends State<TripsScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _TripsSummaryHeader extends StatelessWidget {
+  const _TripsSummaryHeader({required this.count, required this.totalBudget});
+
+  final int count;
+  final double totalBudget;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final label = count == 1 ? '1 trip' : '$count trips';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      child: Text(
+        '$label · ${formatCurrency(totalBudget)} total',
+        style: theme.textTheme.bodySmall
+            ?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: theme.colorScheme.onSurfaceVariant,
+            )
+            .merge(AppTheme.tabularStyle),
       ),
     );
   }
@@ -165,7 +198,7 @@ class _AdaptiveTripsList extends StatelessWidget {
               crossAxisCount: 2,
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
-              mainAxisExtent: 128,
+              mainAxisExtent: 136,
             ),
             itemCount: trips.length,
             itemBuilder: (_, i) {

@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/format/travel_format.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/state_views.dart';
+import '../trips/trip.dart';
+import '../trips/trip_form_screen.dart';
 import '../trips/trips_model.dart';
 import 'destination.dart';
 import 'destination_card.dart';
@@ -50,14 +54,27 @@ class _DestinationsScreenState extends State<DestinationsScreen> {
     );
   }
 
+  void _openTrip(Trip trip) {
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<Trip>(builder: (_) => TripFormScreen(existing: trip)),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final model = context.watch<DestinationsModel>();
+    final nextTrip = context.select<TripsModel, Trip?>(
+      (m) => m.nextUpcomingTrip,
+    );
     return Scaffold(
       appBar: AppBar(title: const Text('Explore')),
       body: Column(
         children: [
           if (model.fromCache) OfflineBanner(cachedAt: model.cachedAt),
+          if (nextTrip != null)
+            _NextTripBanner(trip: nextTrip, onTap: () => _openTrip(nextTrip)),
           DestinationSearchBar(
             controller: _searchController,
             onChanged: (q) => model.setSearchQuery(q),
@@ -78,6 +95,58 @@ class _DestinationsScreenState extends State<DestinationsScreen> {
             child: _DestinationsBody(model: model, onSelect: _openDetail),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _NextTripBanner extends StatelessWidget {
+  const _NextTripBanner({required this.trip, required this.onTap});
+
+  final Trip trip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final route =
+        '${airportCodeForCity(trip.departureCity)} → ${trip.countryCode.toUpperCase()}';
+    final dates = formatDateRange(trip.startDate, trip.endDate);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                Icon(Icons.flight_takeoff, size: 18, color: scheme.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Next trip · $route · ${trip.countryName} · $dates',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(
+                          color: scheme.onSurface,
+                          fontWeight: FontWeight.w500,
+                        )
+                        .merge(AppTheme.tabularStyle),
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

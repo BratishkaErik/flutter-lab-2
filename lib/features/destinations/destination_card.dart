@@ -22,6 +22,8 @@ class DestinationCard extends StatelessWidget {
       if (destination.capital != null) destination.capital!,
       destination.region,
     ].join(' • ');
+    final meta =
+        destination.flightEstimate ?? 'Pop. ${destination.formattedPopulation}';
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -52,14 +54,7 @@ class DestinationCard extends StatelessWidget {
                       style: theme.textTheme.bodySmall,
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      tripCount > 0
-                          ? 'Pop. ${destination.formattedPopulation} • $tripCount planned'
-                          : 'Pop. ${destination.formattedPopulation}',
-                      style: theme.textTheme.bodySmall?.merge(
-                        AppTheme.tabularStyle,
-                      ),
-                    ),
+                    _DestinationMetaLine(meta: meta, tripCount: tripCount),
                   ],
                 ),
               ),
@@ -71,6 +66,37 @@ class DestinationCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _DestinationMetaLine extends StatelessWidget {
+  const _DestinationMetaLine({required this.meta, required this.tripCount});
+
+  final String meta;
+  final int tripCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final baseStyle = theme.textTheme.bodySmall?.merge(AppTheme.tabularStyle);
+    return Text.rich(
+      TextSpan(
+        style: baseStyle,
+        children: [
+          TextSpan(text: meta),
+          if (tripCount > 0)
+            TextSpan(
+              text: ' • $tripCount planned',
+              style: TextStyle(
+                color: theme.colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
     );
   }
 }

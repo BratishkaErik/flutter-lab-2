@@ -31,6 +31,8 @@ class FakeDestinationRepository implements DestinationRepository {
       maps: DestinationMaps(
         googleMaps: 'https://goo.gl/maps/dXFFraiUDfcB6Quk6',
       ),
+      lat: 39.0,
+      lng: 35.0,
     ),
     Destination(
       code: 'JP',
@@ -47,6 +49,8 @@ class FakeDestinationRepository implements DestinationRepository {
       maps: DestinationMaps(
         googleMaps: 'https://goo.gl/maps/NGTLSCSrA8bMrvnX9',
       ),
+      lat: 36.0,
+      lng: 138.0,
     ),
     Destination(
       code: 'IT',
@@ -63,6 +67,8 @@ class FakeDestinationRepository implements DestinationRepository {
       maps: DestinationMaps(
         googleMaps: 'https://goo.gl/maps/8M1K27TDj7StTRTq8',
       ),
+      lat: 42.8333,
+      lng: 12.8333,
     ),
     Destination(
       code: 'AE',
@@ -82,6 +88,8 @@ class FakeDestinationRepository implements DestinationRepository {
       maps: DestinationMaps(
         googleMaps: 'https://goo.gl/maps/AZZTDA6GzVAnKMVd8',
       ),
+      lat: 24.0,
+      lng: 54.0,
     ),
     Destination(
       code: 'GE',
@@ -98,6 +106,8 @@ class FakeDestinationRepository implements DestinationRepository {
       maps: DestinationMaps(
         googleMaps: 'https://goo.gl/maps/bvCaGBePR1ZEDK5cA',
       ),
+      lat: 42.0,
+      lng: 43.5,
     ),
     Destination(
       code: 'ES',
@@ -114,6 +124,8 @@ class FakeDestinationRepository implements DestinationRepository {
       maps: DestinationMaps(
         googleMaps: 'https://goo.gl/maps/138JaXW8EZzRVitY9',
       ),
+      lat: 40.0,
+      lng: -4.0,
     ),
     Destination(
       code: 'TH',
@@ -133,6 +145,8 @@ class FakeDestinationRepository implements DestinationRepository {
       maps: DestinationMaps(
         googleMaps: 'https://goo.gl/maps/qeU6uqsfW4nCCwzw9',
       ),
+      lat: 15.0,
+      lng: 100.0,
     ),
     Destination(
       code: 'KZ',
@@ -152,6 +166,8 @@ class FakeDestinationRepository implements DestinationRepository {
       maps: DestinationMaps(
         googleMaps: 'https://goo.gl/maps/8VohJGu7Shuz2WwP7',
       ),
+      lat: 48.0,
+      lng: 68.0,
     ),
   ];
 
