@@ -1,122 +1,133 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
 
-void main() {
-  runApp(const MyApp());
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'core/api/api_client.dart';
+import 'core/env.dart';
+import 'core/storage/secure_store.dart';
+import 'core/theme/app_theme.dart';
+import 'features/auth/auth_model.dart';
+import 'features/auth/login_screen.dart';
+import 'features/destinations/destination_repository.dart';
+import 'features/destinations/destinations_cache.dart';
+import 'features/destinations/destinations_model.dart';
+import 'features/destinations/fake_destination_repository.dart';
+import 'features/home/home_shell.dart';
+import 'features/settings/settings_model.dart';
+import 'features/trips/fake_trip_repository.dart';
+import 'features/trips/trip_repository.dart';
+import 'features/trips/trips_model.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final prefs = SharedPreferencesAsync();
+  final store = const SecureStore();
+
+  final results = await Future.wait<Object?>([
+    prefs.getBool(SettingsModel.keyDarkMode),
+    prefs.getString(SettingsModel.keyDefaultRegion),
+    prefs.getString(SettingsModel.keyDebugTripsHost),
+    store.readToken(),
+  ]);
+
+  final darkMode = (results[0] as bool?) ?? false;
+  final defaultRegion = results[1] as String?;
+  final debugTripsHost = results[2] as String?;
+  final initialToken = results[3] as String?;
+
+  final authModel = AuthModel(store, initialToken: initialToken);
+  final settingsModel = SettingsModel(
+    prefs,
+    dark: darkMode,
+    defaultRegion: defaultRegion,
+    debugTripsHost: debugTripsHost,
+  );
+
+  final DestinationRepository destinationRepo;
+  final TripRepository tripRepo;
+
+  if (Env.useFakes) {
+    destinationRepo = FakeDestinationRepository();
+    tripRepo = FakeTripRepository();
+  } else {
+    final catalogueClient = ApiClient.create(host: Env.catalogueHost);
+    final tripsClient = ApiClient.create(
+      store: store,
+      host: debugTripsHost ?? Env.tripsHost,
+    );
+    destinationRepo = HttpDestinationRepository(
+      catalogueClient,
+      cache: DestinationsCache(),
+    );
+    tripRepo = HttpTripRepository(tripsClient);
+  }
+
+  final destinationsModel = DestinationsModel(
+    destinationRepo,
+    initialRegion: defaultRegion,
+    onUnauthorized: () => unawaited(authModel.handleUnauthorized()),
+  );
+  final tripsModel = TripsModel(
+    tripRepo,
+    onUnauthorized: () => unawaited(authModel.handleUnauthorized()),
+  );
+
+  runApp(
+    LechuTravelApp(
+      authModel: authModel,
+      settingsModel: settingsModel,
+      destinationsModel: destinationsModel,
+      tripsModel: tripsModel,
+    ),
+  );
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class LechuTravelApp extends StatelessWidget {
+  const LechuTravelApp({
+    super.key,
+    required this.authModel,
+    required this.settingsModel,
+    required this.destinationsModel,
+    required this.tripsModel,
+  });
 
-  // This widget is the root of your application.
+  final AuthModel authModel;
+  final SettingsModel settingsModel;
+  final DestinationsModel destinationsModel;
+  final TripsModel tripsModel;
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: authModel),
+        ChangeNotifierProvider.value(value: settingsModel),
+        ChangeNotifierProvider.value(value: destinationsModel),
+        ChangeNotifierProvider.value(value: tripsModel),
+      ],
+      child: const _LechuMaterialApp(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
-  }
+class _LechuMaterialApp extends StatelessWidget {
+  const _LechuMaterialApp();
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ),
+    final dark = context.select<SettingsModel, bool>((m) => m.dark);
+    final signedIn = context.select<AuthModel, bool>((m) => m.signedIn);
+
+    return MaterialApp(
+      title: 'Lechu Travel',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+      home: signedIn ? const HomeShell() : const LoginScreen(),
     );
   }
 }
