@@ -21,14 +21,11 @@ class HttpDestinationRepository implements DestinationRepository {
   final ApiClient _api;
   final DestinationsCache? cache;
 
-  static const _fields =
-      'cca2,name,region,subregion,capital,population,flags,maps,currencies,latlng';
-
   @override
   Future<DestinationsResult> getAll() async {
     try {
-      final data = await _api.get('/v3.1/all', query: {'fields': _fields});
-      final items = _parseList(data, '/v3.1/all');
+      final data = await _api.get('/countries');
+      final items = _parseList(data, '/countries');
       await cache?.write(items);
       return (items: items, fromCache: false, cachedAt: null);
     } on NoConnectionException {
@@ -50,11 +47,8 @@ class HttpDestinationRepository implements DestinationRepository {
     if (trimmed.isEmpty) return getAll();
     final encoded = Uri.encodeComponent(trimmed);
     try {
-      final data = await _api.get(
-        '/v3.1/name/$encoded',
-        query: {'fields': _fields},
-      );
-      final items = _parseList(data, '/v3.1/name/$encoded');
+      final data = await _api.get('/name/$encoded');
+      final items = _parseList(data, '/name/$encoded');
       return (items: items, fromCache: false, cachedAt: null);
     } on NotFoundException {
       return (items: const <Destination>[], fromCache: false, cachedAt: null);
@@ -64,11 +58,8 @@ class HttpDestinationRepository implements DestinationRepository {
   @override
   Future<DestinationsResult> getByRegion(String region) async {
     final encoded = Uri.encodeComponent(region.trim());
-    final data = await _api.get(
-      '/v3.1/region/$encoded',
-      query: {'fields': _fields},
-    );
-    final items = _parseList(data, '/v3.1/region/$encoded');
+    final data = await _api.get('/region/$encoded');
+    final items = _parseList(data, '/region/$encoded');
     return (items: items, fromCache: false, cachedAt: null);
   }
 

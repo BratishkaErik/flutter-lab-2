@@ -22,7 +22,7 @@ void main() {
   ];
 
   HttpDestinationRepository makeRepo(MockClientHandler handler) {
-    final client = ApiClient(MockClient(handler), host: 'restcountries.com');
+    final client = ApiClient(MockClient(handler), host: 'countries.dev');
     return HttpDestinationRepository(client);
   }
 

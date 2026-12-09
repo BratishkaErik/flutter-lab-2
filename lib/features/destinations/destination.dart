@@ -96,16 +96,17 @@ class Destination {
 
   factory Destination.fromJson(Map<String, dynamic> json) {
     final coords = _parseLatLng(json['latlng']);
+    final parsedName = _parseName(json['name'], json['nativeName']);
     return Destination(
-      code: json['cca2'] as String,
-      name: DestinationName.fromJson(json['name'] as Map<String, dynamic>),
+      code: (json['cca2'] ?? json['alpha2Code']) as String,
+      name: parsedName,
       region: json['region'] as String,
       subregion: json['subregion'] as String?,
       capital: _parseCapital(json['capital']),
       currency: _parseCurrency(json['currencies'], json['currency']),
       population: (json['population'] as num).toInt(),
       flags: DestinationFlags.fromJson(json['flags'] as Map<String, dynamic>),
-      maps: DestinationMaps.fromJson(json['maps'] as Map<String, dynamic>),
+      maps: _parseMaps(json['maps'], parsedName.common),
       lat: coords.$1,
       lng: coords.$2,
     );
@@ -123,6 +124,32 @@ class Destination {
     'maps': maps.toJson(),
     if (lat != null && lng != null) 'latlng': [lat, lng],
   };
+
+  static DestinationName _parseName(Object? raw, Object? nativeName) {
+    if (raw is Map<String, dynamic>) {
+      return DestinationName.fromJson(raw);
+    }
+    if (raw is String && raw.isNotEmpty) {
+      final official = nativeName is String && nativeName.isNotEmpty
+          ? nativeName
+          : raw;
+      return DestinationName(common: raw, official: official);
+    }
+    throw TypeError();
+  }
+
+  static DestinationMaps _parseMaps(Object? raw, String fallbackName) {
+    if (raw is Map<String, dynamic>) {
+      final url = raw['googleMaps'];
+      if (url is String && url.isNotEmpty) {
+        return DestinationMaps(googleMaps: url);
+      }
+    }
+    return DestinationMaps(
+      googleMaps:
+          'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(fallbackName)}',
+    );
+  }
 
   static (double?, double?) _parseLatLng(Object? raw) {
     if (raw is! List<dynamic> || raw.length < 2) return (null, null);
@@ -149,6 +176,15 @@ class Destination {
       return currencyRaw;
     }
     if (currenciesRaw == null) return null;
+    if (currenciesRaw is List) {
+      if (currenciesRaw.isEmpty) return null;
+      final first = currenciesRaw.first;
+      if (first is! Map<String, dynamic>) return null;
+      final code = first['code'] as String?;
+      final symbol = first['symbol'] as String?;
+      if (code == null || code.isEmpty) return null;
+      return symbol == null || symbol.isEmpty ? code : '$code ($symbol)';
+    }
     final map = currenciesRaw as Map<String, dynamic>;
     if (map.isEmpty) return null;
     final entry = map.entries.first;

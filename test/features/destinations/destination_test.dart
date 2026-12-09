@@ -54,6 +54,29 @@ void main() {
       expect(parsed.flightEstimate, isNull);
     });
 
+    test('parses countries.dev payload shape with fallback maps URL', () {
+      final parsed = Destination.fromJson(<String, dynamic>{
+        'alpha2Code': 'JP',
+        'name': 'Japan',
+        'nativeName': '日本',
+        'region': 'Asia',
+        'subregion': 'Eastern Asia',
+        'capital': 'Tokyo',
+        'currencies': [
+          {'code': 'JPY', 'name': 'Japanese yen', 'symbol': '¥'},
+        ],
+        'population': 125836021,
+        'flags': {'png': 'https://flagcdn.com/w320/jp.png'},
+        'latlng': [36, 138],
+      });
+      expect(parsed.code, 'JP');
+      expect(parsed.name.common, 'Japan');
+      expect(parsed.name.official, '日本');
+      expect(parsed.capital, 'Tokyo');
+      expect(parsed.currency, 'JPY (¥)');
+      expect(parsed.maps.googleMaps, contains('Japan'));
+    });
+
     test('throws TypeError when field has wrong type', () {
       final broken = Map<String, dynamic>.from(sampleJson)
         ..['population'] = 'not-a-number';

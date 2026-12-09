@@ -1,5 +1,5 @@
 {
-  "CATALOGUE_HOST": "restcountries.com",
+  "CATALOGUE_HOST": "countries.dev",
   "TRIPS_HOST": "6b19459a024dcaf4a4c209de.mockapi.io",
   "ENV": "local"
 }

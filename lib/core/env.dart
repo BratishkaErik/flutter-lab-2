@@ -1,7 +1,7 @@
 abstract final class Env {
   static const catalogueHost = String.fromEnvironment(
     'CATALOGUE_HOST',
-    defaultValue: 'restcountries.com',
+    defaultValue: 'countries.dev',
   );
 
   static const tripsHost = String.fromEnvironment(
