@@ -6,7 +6,7 @@ abstract final class Env {
 
   static const tripsHost = String.fromEnvironment(
     'TRIPS_HOST',
-    defaultValue: '670000000000000000000000.mockapi.io',
+    defaultValue: '6b19459a024dcaf4a4c209de.mockapi.io',
   );
 
   static const useFakes = bool.fromEnvironment(

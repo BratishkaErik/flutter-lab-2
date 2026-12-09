@@ -28,7 +28,7 @@ class SettingsScreen extends StatelessWidget {
           controller: controller,
           decoration: const InputDecoration(
             labelText: 'MockAPI host',
-            hintText: '670000000000000000000000.mockapi.io',
+            hintText: '6b19459a024dcaf4a4c209de.mockapi.io',
           ),
         ),
         actions: [
