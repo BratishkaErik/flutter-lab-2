@@ -1,3 +1,5 @@
+import '../../core/format/travel_format.dart';
+
 enum TripStatus {
   planned('Planned'),
   booked('Booked'),
@@ -75,6 +77,15 @@ class Trip {
   }
 
   bool get isUpcoming => daysUntilStart >= 0 && status != TripStatus.completed;
+
+  String toShareText() {
+    final route =
+        '${airportCodeForCity(departureCity)} → ${countryCode.toUpperCase()}';
+    final dates = formatDateRange(startDate, endDate);
+    final cost = formatCurrency(budget);
+    final score = rating == null ? '' : ' · ★ $rating/5';
+    return 'Lechu Travel · $route · $countryName (${tripType.label}) · $dates · $cost$score';
+  }
 
   Trip copyWith({
     String? id,

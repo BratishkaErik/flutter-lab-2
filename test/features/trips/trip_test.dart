@@ -35,6 +35,18 @@ void main() {
       expect(roundTripped.budget, trip.budget);
     });
 
+    test('builds readable share text with and without rating', () {
+      final rated = Trip.fromJson(sampleJson);
+      expect(rated.toShareText(), contains('ALA → IT'));
+      expect(rated.toShareText(), contains('Italy'));
+      expect(rated.toShareText(), contains('★ 5/5'));
+
+      final unrated = Trip.fromJson(
+        Map<String, dynamic>.from(sampleJson)..remove('rating'),
+      );
+      expect(unrated.toShareText(), isNot(contains('★')));
+    });
+
     test('throws TypeError when budget has wrong type', () {
       final broken = Map<String, dynamic>.from(sampleJson)
         ..['budget'] = 'expensive';

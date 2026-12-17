@@ -37,6 +37,7 @@ class _TripFormScreenState extends State<TripFormScreen> {
   late TripStatus _status;
   late DateTime _startDate;
   late DateTime _endDate;
+  int? _rating;
   bool _dirty = false;
   bool _allowPop = false;
 
@@ -53,6 +54,7 @@ class _TripFormScreenState extends State<TripFormScreen> {
     _status = existing?.status ?? TripStatus.planned;
     _startDate = existing?.startDate ?? now.add(const Duration(days: 14));
     _endDate = existing?.endDate ?? now.add(const Duration(days: 21));
+    _rating = existing?.rating;
 
     _countryController = TextEditingController(
       text: existing?.countryName ?? dest?.name.common ?? '',
@@ -140,7 +142,7 @@ class _TripFormScreenState extends State<TripFormScreen> {
       endDate: _endDate,
       budget: double.parse(_budgetController.text.trim()),
       status: _status,
-      rating: widget.existing?.rating,
+      rating: _status == TripStatus.completed ? _rating : null,
       notes: _notesController.text.trim(),
     );
 
@@ -194,6 +196,12 @@ class _TripFormScreenState extends State<TripFormScreen> {
 
   void _setStatus(TripStatus value) => setState(() {
     _status = value;
+    if (value != TripStatus.completed) _rating = null;
+    _dirty = true;
+  });
+
+  void _setRating(int value) => setState(() {
+    _rating = _rating == value ? null : value;
     _dirty = true;
   });
 
@@ -236,6 +244,7 @@ class _TripFormScreenState extends State<TripFormScreen> {
                 departureCities: _departureCities,
                 tripType: _tripType,
                 status: _status,
+                rating: _rating,
                 startDate: _startDate,
                 endDate: _endDate,
                 onChanged: _onFieldChanged,
@@ -243,6 +252,7 @@ class _TripFormScreenState extends State<TripFormScreen> {
                 onDepartureChanged: _setDeparture,
                 onTripTypeChanged: _setTripType,
                 onStatusChanged: _setStatus,
+                onRatingChanged: _setRating,
                 onPickStart: () => unawaited(_pickDate(isStart: true)),
                 onPickEnd: () => unawaited(_pickDate(isStart: false)),
                 onDurationPreset: _applyDurationDays,
@@ -342,6 +352,7 @@ class _TripFormFields extends StatelessWidget {
     required this.departureCities,
     required this.tripType,
     required this.status,
+    required this.rating,
     required this.startDate,
     required this.endDate,
     required this.onChanged,
@@ -349,6 +360,7 @@ class _TripFormFields extends StatelessWidget {
     required this.onDepartureChanged,
     required this.onTripTypeChanged,
     required this.onStatusChanged,
+    required this.onRatingChanged,
     required this.onPickStart,
     required this.onPickEnd,
     required this.onDurationPreset,
@@ -363,6 +375,7 @@ class _TripFormFields extends StatelessWidget {
   final List<String> departureCities;
   final TripType tripType;
   final TripStatus status;
+  final int? rating;
   final DateTime startDate;
   final DateTime endDate;
   final VoidCallback onChanged;
@@ -370,6 +383,7 @@ class _TripFormFields extends StatelessWidget {
   final ValueChanged<String> onDepartureChanged;
   final ValueChanged<TripType> onTripTypeChanged;
   final ValueChanged<TripStatus> onStatusChanged;
+  final ValueChanged<int> onRatingChanged;
   final VoidCallback onPickStart;
   final VoidCallback onPickEnd;
   final ValueChanged<int> onDurationPreset;
@@ -411,6 +425,10 @@ class _TripFormFields extends StatelessWidget {
         _TripTypeSelector(selected: tripType, onSelected: onTripTypeChanged),
         const SizedBox(height: 12),
         _TripStatusSelector(selected: status, onSelected: onStatusChanged),
+        if (status == TripStatus.completed) ...[
+          const SizedBox(height: 12),
+          _RatingPicker(rating: rating, onSelected: onRatingChanged),
+        ],
         const SizedBox(height: 14),
         _DateFieldsRow(
           startController: startController,
@@ -645,6 +663,41 @@ class _DurationPresetsRow extends StatelessWidget {
             visualDensity: VisualDensity.compact,
             onSelected: (_) => onPreset(days),
           ),
+      ],
+    );
+  }
+}
+
+class _RatingPicker extends StatelessWidget {
+  const _RatingPicker({required this.rating, required this.onSelected});
+
+  final int? rating;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Trip rating', style: theme.textTheme.bodySmall),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            for (var star = 1; star <= 5; star++)
+              IconButton(
+                tooltip: '$star of 5',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => onSelected(star),
+                icon: Icon(
+                  (rating ?? 0) >= star ? Icons.star : Icons.star_border,
+                  color: (rating ?? 0) >= star
+                      ? const Color(0xFFF59E0B)
+                      : theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+          ],
+        ),
       ],
     );
   }

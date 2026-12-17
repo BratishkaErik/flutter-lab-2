@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -41,6 +42,14 @@ class _TripsScreenState extends State<TripsScreen> {
         SnackBar(content: Text('Saved trip to ${saved.countryName}.')),
       );
     }
+  }
+
+  Future<void> _shareTrip(Trip trip) async {
+    await Clipboard.setData(ClipboardData(text: trip.toShareText()));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Copied ${trip.countryName} trip to clipboard.')),
+    );
   }
 
   Future<void> _confirmDelete(Trip trip) async {
@@ -94,6 +103,7 @@ class _TripsScreenState extends State<TripsScreen> {
             child: _TripsBody(
               model: model,
               onEdit: (t) => unawaited(_openForm(t)),
+              onShare: (t) => unawaited(_shareTrip(t)),
               onDelete: (t) => unawaited(_confirmDelete(t)),
               onCreate: () => unawaited(_openForm()),
             ),
@@ -133,12 +143,14 @@ class _TripsBody extends StatelessWidget {
   const _TripsBody({
     required this.model,
     required this.onEdit,
+    required this.onShare,
     required this.onDelete,
     required this.onCreate,
   });
 
   final TripsModel model;
   final ValueChanged<Trip> onEdit;
+  final ValueChanged<Trip> onShare;
   final ValueChanged<Trip> onDelete;
   final VoidCallback onCreate;
 
@@ -168,6 +180,7 @@ class _TripsBody extends StatelessWidget {
       child: _AdaptiveTripsList(
         trips: filtered,
         onEdit: onEdit,
+        onShare: onShare,
         onDelete: onDelete,
       ),
     );
@@ -178,11 +191,13 @@ class _AdaptiveTripsList extends StatelessWidget {
   const _AdaptiveTripsList({
     required this.trips,
     required this.onEdit,
+    required this.onShare,
     required this.onDelete,
   });
 
   final List<Trip> trips;
   final ValueChanged<Trip> onEdit;
+  final ValueChanged<Trip> onShare;
   final ValueChanged<Trip> onDelete;
 
   @override
@@ -209,6 +224,7 @@ class _AdaptiveTripsList extends StatelessWidget {
               return TripCard(
                 trip: trip,
                 onTap: () => onEdit(trip),
+                onShare: () => onShare(trip),
                 onDelete: () => onDelete(trip),
               );
             },
@@ -226,6 +242,7 @@ class _AdaptiveTripsList extends StatelessWidget {
             return TripCard(
               trip: trip,
               onTap: () => onEdit(trip),
+              onShare: () => onShare(trip),
               onDelete: () => onDelete(trip),
             );
           },

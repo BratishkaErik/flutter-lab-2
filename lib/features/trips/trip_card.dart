@@ -9,16 +9,21 @@ class TripCard extends StatelessWidget {
     super.key,
     required this.trip,
     required this.onTap,
+    required this.onShare,
     required this.onDelete,
   });
 
   final Trip trip;
   final VoidCallback onTap;
+  final VoidCallback onShare;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final subtitle = trip.rating == null
+        ? '${trip.departureCity} • ${trip.tripType.label}'
+        : '${trip.departureCity} • ${trip.tripType.label} • ★ ${trip.rating}/5';
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -29,12 +34,9 @@ class TripCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              _TripCardHeader(trip: trip, onDelete: onDelete),
+              _TripCardHeader(trip: trip, onShare: onShare, onDelete: onDelete),
               const SizedBox(height: 4),
-              Text(
-                '${trip.departureCity} • ${trip.tripType.label}',
-                style: theme.textTheme.bodySmall,
-              ),
+              Text(subtitle, style: theme.textTheme.bodySmall),
               const SizedBox(height: 8),
               _TripCardFooter(trip: trip),
             ],
@@ -46,9 +48,14 @@ class TripCard extends StatelessWidget {
 }
 
 class _TripCardHeader extends StatelessWidget {
-  const _TripCardHeader({required this.trip, required this.onDelete});
+  const _TripCardHeader({
+    required this.trip,
+    required this.onShare,
+    required this.onDelete,
+  });
 
   final Trip trip;
+  final VoidCallback onShare;
   final VoidCallback onDelete;
 
   @override
@@ -68,8 +75,14 @@ class _TripCardHeader extends StatelessWidget {
             style: theme.textTheme.titleMedium,
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 6),
         _StatusPill(status: trip.status),
+        IconButton(
+          tooltip: 'Share trip',
+          visualDensity: VisualDensity.compact,
+          onPressed: onShare,
+          icon: const Icon(Icons.share_outlined, size: 19),
+        ),
         IconButton(
           tooltip: 'Delete trip',
           visualDensity: VisualDensity.compact,
